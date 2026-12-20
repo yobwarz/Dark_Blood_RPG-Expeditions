@@ -1,3 +1,4 @@
+import {installedReason} from './instalados.mjs';
 /** Contrato opcional com o livro privado do Saques; nunca recebe identidades verdadeiras. */
 import {ID,get,save,achar,quantidade,limparItem,comQuantidade,log} from './core.mjs';
 const SID='sangue-escuro-saques-mercantes';
@@ -14,7 +15,7 @@ export async function transferIntegrated(id,actor,api){
  let {s,t,d}=pending(id);const plan=await api.prepare(id);
  ({s,t,d}=pending(id));t.saques=plan;t.phase='debiting';await save(s);
  if(t.direcao==='depositar'){
-  const item=actor.items.get(t.sourceId);if(!item)throw Error('Origem indisponível após a reserva.');
+  const item=actor.items.get(t.sourceId);const reason=installedReason(item);if(reason)throw Error(reason);if(!item)throw Error('Origem indisponível após a reserva.');
   if(plan.removeSource||t.dados.type!=='equipamento')await actor.deleteEmbeddedDocuments('Item',[item.id],opts(id));
   else await item.update({system:structuredClone(plan.sourceAfter?.system??{...item.system,quantidade:0})},opts(id));
   ({s,t,d}=pending(id));d.itens.push({id,dados:limparItem(plan.data),espaco:t.espaco});t.phase='credited';await save(s);
